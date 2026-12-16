@@ -61,6 +61,17 @@
             transition: background-color 0.08s steps(1);
         }
 
+        .fruit-btn.disabled {
+            opacity: 0.25;
+            cursor: not-allowed;
+            filter: grayscale(1);
+        }
+
+        .fruit-btn.disabled:hover,
+        .fruit-btn.disabled:active {
+            transform: none;
+        }
+
         .fruit-btn:hover {
             background-color: #CFD8DC;
         }
@@ -361,6 +372,7 @@
 
     let solidFruits = [];     // Active rigid-body fruit circles inside/falling into blender
     let blendedCount = 0;     // Number of fruits already homogenized into liquid
+    let blendedVolume = 0;    // Sum of fruit volumes (size^2) already homogenized
     let liquidRGB = null;     // [r, g, b] of homogenized liquid
     let liquidLevel = 0;      // Target normalized liquid height (0..1)
     let currentLiquidLevel = 0;
@@ -428,6 +440,28 @@
         osc2.stop(audioCtx.currentTime + duration);
     }
 
+    // Limits
+    const MAX_PER_FRUIT = 12;
+    const MAX_TYPES = 5;
+    const LIQUID_PER_VOLUME = 0.02; // normalized jar height per unit of fruit volume (size^2)
+    const fruitButtons = {};
+
+    function canAddFruit(fruit) {
+        if (isBlending || blendedCount > 0) return false;
+        if (counts[fruit.id] >= MAX_PER_FRUIT) return false;
+        if (counts[fruit.id] === 0) {
+            const types = FRUITS.filter(f => counts[f.id] > 0).length;
+            if (types >= MAX_TYPES) return false;
+        }
+        return true;
+    }
+
+    function updateFruitButtons() {
+        FRUITS.forEach(f => {
+            fruitButtons[f.id].classList.toggle('disabled', !canAddFruit(f));
+        });
+    }
+
     // Build Left 12-Fruit Button Grid
     const fruitGridEl = document.getElementById('fruit-grid');
     FRUITS.forEach(fruit => {
@@ -441,6 +475,7 @@
 
         btn.addEventListener('click', () => spawnFruit(fruit));
         fruitGridEl.appendChild(btn);
+        fruitButtons[fruit.id] = btn;
     });
 
     // Canvas & Geometry Setup
@@ -528,7 +563,9 @@
 
     // Spawn a fruit above the screen so it tumbles down into the blender
     function spawnFruit(fruit) {
+        if (!canAddFruit(fruit)) return;
         counts[fruit.id]++;
+        updateFruitButtons();
         playDropSound();
 
         const spread = (geom.jarTopW - geom.wallThickness * 2 - geom.fruitRadius * 2.4) * 0.5;
@@ -555,6 +592,7 @@
         if (totalFruits === 0) return;
 
         isBlending = true;
+        updateFruitButtons();
         blendTimer = 0;
         solidFruits.forEach(p => {
             p.enteredJar = true;
@@ -621,11 +659,13 @@
     function finishBlend() {
         isBlending = false;
         blendedCount += solidFruits.length;
+        solidFruits.forEach(p => { blendedVolume += p.fruit.size * p.fruit.size; });
         solidFruits = [];
 
         liquidRGB = computeCombinedColor();
-        // Liquid height scales smoothly with fruit count, capped at 92% of pitcher height
-        liquidLevel = Math.min(0.92, Math.max(0.16, blendedCount * 0.055));
+        // Liquid height scales with total fruit volume, capped at 92% of pitcher height
+        liquidLevel = Math.min(0.92, Math.max(0.03, blendedVolume * LIQUID_PER_VOLUME));
+        updateFruitButtons();
     }
 
     // Reset Everything
@@ -633,11 +673,13 @@
         FRUITS.forEach(f => counts[f.id] = 0);
         solidFruits = [];
         blendedCount = 0;
+        blendedVolume = 0;
         liquidRGB = null;
         liquidLevel = 0;
         currentLiquidLevel = 0;
         isBlending = false;
         blendTimer = 0;
+        updateFruitButtons();
         renderCountGrid();
     }
 
