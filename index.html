@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title></title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            filter: none !important;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #ECEFF1;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        /* Main responsive layout grid */
+        #app {
+            width: 100vw;
+            height: 100vh;
+            display: grid;
+            grid-template-columns: auto 1fr;
+            grid-template-rows: minmax(0, 1fr);
+            align-items: stretch;
+            justify-items: stretch;
+            padding: 8px 16px;
+            gap: 12px;
+            overflow: hidden;
+        }
+
+        /* Left panel: 12 Fruit Buttons */
+        #fruit-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            align-self: center;
+            justify-self: start;
+            z-index: 10;
+        }
+
+        .fruit-btn {
+            width: 68px;
+            height: 68px;
+            background-color: #FFFFFF;
+            border: 3px solid #263238;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 6px;
+            transition: background-color 0.08s steps(1);
+        }
+
+        .fruit-btn:hover {
+            background-color: #CFD8DC;
+        }
+
+        .fruit-btn:active {
+            background-color: #90A4AE;
+            transform: translateY(2px);
+        }
+
+        .fruit-btn img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            pointer-events: none;
+        }
+
+        .fruit-emoji-fallback {
+            font-size: 40px;
+            line-height: 1;
+            display: none;
+            pointer-events: none;
+        }
+
+        /* Centerpiece: Maximized Blender Canvas Container */
+        #stage-wrap {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            min-width: 0;
+            min-height: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #blender-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* Borderless Emoji Action Buttons positioned next to blender base */
+        #base-controls {
+            position: absolute;
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            gap: 10px;
+            z-index: 20;
+            pointer-events: auto;
+        }
+
+        .emoji-btn {
+            background: transparent;
+            border: none;
+            padding: 4px;
+            cursor: pointer;
+            font-size: 42px;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.08s steps(1);
+        }
+
+        .emoji-btn:hover {
+            transform: scale(1.12);
+        }
+
+        .emoji-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Count Overlay Modal */
+        #count-modal {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(38, 50, 56, 0.85);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 20px;
+        }
+
+        #count-modal.open {
+            display: flex;
+        }
+
+        #count-card {
+            background-color: #FFFFFF;
+            border: 4px solid #263238;
+            width: 94vw;
+            height: 92vh;
+            max-width: 1600px;
+            padding: 16px 20px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            overflow: hidden;
+        }
+
+        #count-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex: 0 0 auto;
+        }
+
+        .modal-icon-btn {
+            width: 56px;
+            height: 56px;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            line-height: 1;
+            color: #263238;
+        }
+
+        #modal-reset { background-color: #FFD740; }
+        #modal-reset:hover { background-color: #FFC400; }
+        #modal-close { background-color: #FF5252; }
+        #modal-close:hover { background-color: #FF1744; }
+
+        #count-list {
+            flex: 1 1 0;
+            min-height: 0;
+            display: grid;
+            gap: 8px;
+            align-items: center;
+            justify-items: center;
+            --s: 100px;
+        }
+
+        .count-item {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: calc(var(--s) * 0.12);
+            min-width: 0;
+            min-height: 0;
+        }
+
+        .count-icon {
+            width: var(--s);
+            height: var(--s);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+        }
+
+        .count-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .count-emoji-fallback {
+            font-size: calc(var(--s) * 0.82);
+            line-height: 1;
+            display: none;
+        }
+
+        .count-num {
+            font-size: calc(var(--s) * 0.5);
+            font-weight: 900;
+            color: #263238;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Responsive adjustments for smaller / portrait screens */
+        @media (max-width: 720px) {
+            #app {
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-rows: minmax(0, 1fr) auto;
+                padding: 4px 8px 8px 8px;
+                gap: 6px;
+            }
+
+            #fruit-grid {
+                grid-template-columns: repeat(6, 1fr);
+                justify-self: center;
+                gap: 5px;
+                order: 2;
+            }
+
+            .fruit-btn {
+                width: 48px;
+                height: 48px;
+                padding: 4px;
+                border-width: 2px;
+            }
+
+            .fruit-emoji-fallback {
+                font-size: 28px;
+            }
+
+            #stage-wrap {
+                width: 100%;
+                height: 100%;
+                order: 1;
+            }
+
+            .emoji-btn {
+                font-size: 34px;
+                padding: 2px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <!-- 12 Fruit Buttons -->
+    <div id="fruit-grid"></div>
+
+    <!-- Center Maximized Blender Canvas + Borderless Base Emoji Controls -->
+    <div id="stage-wrap">
+        <canvas id="blender-canvas"></canvas>
+        <div id="base-controls">
+            <button id="btn-count" class="emoji-btn" aria-label="Count">🔢</button>
+            <button id="btn-reset" class="emoji-btn" aria-label="Reset">🗑️</button>
+        </div>
+    </div>
+</div>
+
+<!-- Iconographic Count Overlay -->
+<div id="count-modal">
+    <div id="count-card">
+        <div id="count-header">
+            <button id="modal-reset" class="modal-icon-btn" aria-label="Reset">🗑️</button>
+            <button id="modal-close" class="modal-icon-btn" aria-label="Close">✖️</button>
+        </div>
+        <div id="count-list"></div>
+    </div>
+</div>
+
+<script>
+(() => {
+    // 12 Fruits Configuration: local ./<fruit>.png paths, exact RGB values, and clean Unicode emoji fallbacks
+    const FRUITS = [
+        { id: 'apple',      file: './apple.png',      emoji: '🍎', rgb: [229, 57, 53] },
+        { id: 'pineapple',  file: './pineapple.png',  emoji: '🍍', rgb: [253, 216, 53] },
+        { id: 'persimmon',  file: './persimmon.png',  emoji: '🟠', rgb: [251, 140, 0] },
+        { id: 'orange',     file: './orange.png',     emoji: '🍊', rgb: [255, 152, 0] },
+        { id: 'peach',      file: './peach.png',      emoji: '🍑', rgb: [255, 171, 145] },
+        { id: 'grape',      file: './grape.png',      emoji: '🍇', rgb: [142, 36, 170] },
+        { id: 'watermelon', file: './watermelon.png', emoji: '🍉', rgb: [239, 83, 80] },
+        { id: 'banana',     file: './banana.png',     emoji: '🍌', rgb: [255, 238, 88] },
+        { id: 'melon',      file: './melon.png',      emoji: '🍈', rgb: [165, 214, 167] },
+        { id: 'lemon',      file: './lemon.png',      emoji: '🍋', rgb: [255, 241, 118] },
+        { id: 'strawberry', file: './strawberry.png', emoji: '🍓', rgb: [211, 47, 47] },
+        { id: 'cherry',     file: './cherry.png',     emoji: '🍒', rgb: [183, 28, 28] }
+    ];
+
+    // Preload local ./<fruit>.png images; track load status for clean Unicode emoji fallback
+    const fruitAssets = {};
+    FRUITS.forEach(f => {
+        const img = new Image();
+        const asset = { img, loaded: false, failed: false };
+        img.onload = () => {
+            asset.loaded = true;
+        };
+        img.onerror = () => {
+            asset.failed = true;
+        };
+        img.src = f.file;
+        fruitAssets[f.id] = asset;
+    });
+
+    // Helper to create an <img> with automatic Unicode emoji fallback span
+    function createFruitIconElements(fruit, fallbackClass) {
+        const img = document.createElement('img');
+        img.src = fruit.file;
+        img.alt = '';
+
+        const span = document.createElement('span');
+        span.className = fallbackClass;
+        span.textContent = fruit.emoji;
+
+        img.onerror = () => {
+            img.style.display = 'none';
+            span.style.display = 'inline-block';
+        };
+
+        return { img, span };
+    }
+
+    // Game State
+    const counts = {};
+    FRUITS.forEach(f => counts[f.id] = 0);
+
+    let solidFruits = [];     // Active rigid-body fruit circles inside/falling into blender
+    let blendedCount = 0;     // Number of fruits already homogenized into liquid
+    let liquidRGB = null;     // [r, g, b] of homogenized liquid
+    let liquidLevel = 0;      // Target normalized liquid height (0..1)
+    let currentLiquidLevel = 0;
+
+    let isBlending = false;
+    let blendTimer = 0;
+    const BLEND_DURATION = 2.0; // seconds
+    let bladeAngle = 0;
+    let switchHovered = false;
+
+    // Web Audio API Synthesizer for crisp tactile sound effects (no external files)
+    let audioCtx = null;
+    function ensureAudio() {
+        if (!audioCtx) {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (AudioContext) audioCtx = new AudioContext();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+    }
+
+    function playDropSound() {
+        ensureAudio();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(320 + Math.random() * 120, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(580, audioCtx.currentTime + 0.08);
+        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.09);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.09);
+    }
+
+    function playBlendSound() {
+        ensureAudio();
+        if (!audioCtx) return;
+        const duration = BLEND_DURATION;
+        const osc1 = audioCtx.createOscillator();
+        const osc2 = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc1.type = 'sawtooth';
+        osc2.type = 'square';
+        osc1.frequency.setValueAtTime(90, audioCtx.currentTime);
+        osc1.frequency.linearRampToValueAtTime(210, audioCtx.currentTime + duration * 0.4);
+        osc1.frequency.linearRampToValueAtTime(160, audioCtx.currentTime + duration);
+
+        osc2.frequency.setValueAtTime(135, audioCtx.currentTime);
+        osc2.frequency.linearRampToValueAtTime(315, audioCtx.currentTime + duration * 0.4);
+
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime + duration - 0.15);
+        gain.gain.linearRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+        osc1.connect(gain);
+        osc2.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc1.start();
+        osc2.start();
+        osc1.stop(audioCtx.currentTime + duration);
+        osc2.stop(audioCtx.currentTime + duration);
+    }
+
+    // Build Left 12-Fruit Button Grid
+    const fruitGridEl = document.getElementById('fruit-grid');
+    FRUITS.forEach(fruit => {
+        const btn = document.createElement('button');
+        btn.className = 'fruit-btn';
+        btn.setAttribute('aria-label', fruit.id);
+
+        const { img, span } = createFruitIconElements(fruit, 'fruit-emoji-fallback');
+        btn.appendChild(img);
+        btn.appendChild(span);
+
+        btn.addEventListener('click', () => spawnFruit(fruit));
+        fruitGridEl.appendChild(btn);
+    });
+
+    // Canvas & Geometry Setup
+    const canvas = document.getElementById('blender-canvas');
+    const ctx = canvas.getContext('2d');
+    const stageWrap = document.getElementById('stage-wrap');
+    const baseControlsEl = document.getElementById('base-controls');
+
+    let W = 500;
+    let H = 760;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    // Blender geometric metrics (recalculated on resize)
+    let geom = {};
+
+    function resizeCanvas() {
+        const rect = stageWrap.getBoundingClientRect();
+        const fallbackW = window.innerWidth || 500;
+        const fallbackH = window.innerHeight || 760;
+        W = Math.max(260, rect.width > 10 ? rect.width : fallbackW);
+        H = Math.max(380, rect.height > 10 ? rect.height : fallbackH);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Compute huge flat-design blender dimensions occupying maximum vertical height
+        const cx = W / 2;
+        const baseBottom = H - 10;
+        const baseHeight = Math.max(82, H * 0.18);
+        const baseTop = baseBottom - baseHeight;
+
+        const maxBlenderW = Math.min(W * 0.78, H * 0.68);
+        const baseBotW = Math.min(maxBlenderW * 0.92, 380);
+        const baseTopW = baseBotW * 0.78;
+
+        const jarTop = Math.max(24, H * 0.045);
+        const jarBottom = baseTop - 6;
+        const jarHeight = Math.max(180, jarBottom - jarTop);
+        const jarBotW = baseTopW * 0.92;
+        const jarTopW = Math.min(maxBlenderW, jarBotW * 1.24);
+
+        const dialY = baseTop + baseHeight * 0.52;
+        const dialR = Math.max(22, Math.min(40, baseHeight * 0.30));
+
+        geom = {
+            cx,
+            baseBottom,
+            baseTop,
+            baseHeight,
+            baseBotW,
+            baseTopW,
+            jarBottom,
+            jarTop,
+            jarHeight,
+            jarBotW,
+            jarTopW,
+            dialY,
+            dialR,
+            wallThickness: 9,
+            fruitRadius: Math.max(18, Math.min(30, jarBotW * 0.135))
+        };
+
+        // Position borderless emoji buttons directly next to the right side of the gray motor base
+        const rightBaseEdge = cx + baseBotW / 2;
+        const controlsLeft = Math.min(W - 96, rightBaseEdge + 12);
+        const controlsTop = baseTop + (baseHeight / 2) - 24;
+        baseControlsEl.style.left = `${Math.max(8, controlsLeft)}px`;
+        baseControlsEl.style.top = `${Math.max(8, controlsTop)}px`;
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // Helper: Get inner pitcher left and right X at a given Y coordinate
+    function getJarInnerBounds(y) {
+        const t = Math.max(0, Math.min(1, (y - geom.jarTop) / geom.jarHeight));
+        const halfW = ((geom.jarTopW * (1 - t) + geom.jarBotW * t) / 2) - geom.wallThickness;
+        return {
+            left: geom.cx - halfW,
+            right: geom.cx + halfW
+        };
+    }
+
+    // Spawn a fruit above the screen so it tumbles down into the blender
+    function spawnFruit(fruit) {
+        counts[fruit.id]++;
+        playDropSound();
+
+        const spread = (geom.jarTopW - geom.wallThickness * 2 - geom.fruitRadius * 2.4) * 0.5;
+        const spawnX = geom.cx + (Math.random() * 2 - 1) * Math.max(10, spread);
+        const spawnY = -geom.fruitRadius - 10;
+
+        solidFruits.push({
+            fruit,
+            x: spawnX,
+            y: spawnY,
+            vx: (Math.random() - 0.5) * 45,
+            vy: 140 + Math.random() * 60,
+            angle: Math.random() * Math.PI * 2,
+            vAngle: (Math.random() - 0.5) * 8,
+            r: geom.fruitRadius,
+            enteredJar: false
+        });
+    }
+
+    // Trigger Blending
+    function startBlend() {
+        if (isBlending) return;
+        const totalFruits = solidFruits.length + blendedCount;
+        if (totalFruits === 0) return;
+
+        isBlending = true;
+        blendTimer = 0;
+        solidFruits.forEach(p => {
+            p.enteredJar = true;
+            p.r = geom.fruitRadius;
+            p.y = Math.max(p.y, geom.jarTop + p.r + 2);
+            const bd = getJarInnerBounds(p.y);
+            p.x = Math.min(bd.right - p.r, Math.max(bd.left + p.r, p.x));
+            p.vx = (Math.random() - 0.5) * 900;
+            p.vy = -(300 + Math.random() * 700);
+            p.vAngle = (Math.random() - 0.5) * 30;
+        });
+        playBlendSound();
+    }
+
+    // Interactive Blender Switch on the Canvas
+    function isPointInSwitch(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+        const dx = x - geom.cx;
+        const dy = y - geom.dialY;
+        const hitR = geom.dialR + 10;
+        return (dx * dx + dy * dy) <= hitR * hitR;
+    }
+
+    canvas.addEventListener('mousemove', (e) => {
+        const over = isPointInSwitch(e.clientX, e.clientY);
+        switchHovered = over;
+        const hasFruits = (solidFruits.length + blendedCount) > 0;
+        canvas.style.cursor = (over && hasFruits && !isBlending) ? 'pointer' : 'default';
+    });
+
+    canvas.addEventListener('mouseleave', () => {
+        switchHovered = false;
+        canvas.style.cursor = 'default';
+    });
+
+    canvas.addEventListener('click', (e) => {
+        if (isPointInSwitch(e.clientX, e.clientY)) {
+            startBlend();
+        }
+    });
+
+    // Compute homogenized RGB color from all fruits ever added in current batch
+    function computeCombinedColor() {
+        let rSum = 0, gSum = 0, bSum = 0, total = 0;
+        FRUITS.forEach(f => {
+            const c = counts[f.id];
+            if (c > 0) {
+                rSum += f.rgb[0] * c;
+                gSum += f.rgb[1] * c;
+                bSum += f.rgb[2] * c;
+                total += c;
+            }
+        });
+        if (total === 0) return null;
+        return [
+            Math.round(rSum / total),
+            Math.round(gSum / total),
+            Math.round(bSum / total)
+        ];
+    }
+
+    function finishBlend() {
+        isBlending = false;
+        blendedCount += solidFruits.length;
+        solidFruits = [];
+
+        liquidRGB = computeCombinedColor();
+        // Liquid height scales smoothly with fruit count, capped at 92% of pitcher height
+        liquidLevel = Math.min(0.92, Math.max(0.16, blendedCount * 0.055));
+    }
+
+    // Reset Everything
+    function resetGame() {
+        FRUITS.forEach(f => counts[f.id] = 0);
+        solidFruits = [];
+        blendedCount = 0;
+        liquidRGB = null;
+        liquidLevel = 0;
+        currentLiquidLevel = 0;
+        isBlending = false;
+        blendTimer = 0;
+        renderCountGrid();
+    }
+
+    document.getElementById('btn-reset').addEventListener('click', resetGame);
+
+    // Count Modal Logic
+    const countModal = document.getElementById('count-modal');
+    const countList = document.getElementById('count-list');
+
+    function layoutCountGrid() {
+        const items = countList.children.length;
+        if (items === 0) return;
+        const rect = countList.getBoundingClientRect();
+        const gap = 8;
+        let maxDigits = 1;
+        FRUITS.forEach(f => {
+            if (counts[f.id] > 0) maxDigits = Math.max(maxDigits, String(counts[f.id]).length);
+        });
+        // icon size s, number font = 0.5 s, number width ~ digits * 0.62 * font, gap 0.12 s
+        const wFactor = 1 + 0.12 + maxDigits * 0.31;
+        let best = { s: 0, cols: 1, rows: items };
+        for (let cols = 1; cols <= items; cols++) {
+            const rows = Math.ceil(items / cols);
+            const cellW = (rect.width - gap * (cols - 1)) / cols;
+            const cellH = (rect.height - gap * (rows - 1)) / rows;
+            const s = Math.min(cellH, cellW / wFactor);
+            if (s > best.s) best = { s, cols, rows };
+        }
+        countList.style.setProperty('--s', Math.floor(Math.max(24, best.s)) + 'px');
+        countList.style.gridTemplateColumns = `repeat(${best.cols}, 1fr)`;
+        countList.style.gridTemplateRows = `repeat(${best.rows}, 1fr)`;
+    }
+
+    function renderCountGrid() {
+        countList.innerHTML = '';
+        FRUITS.forEach(fruit => {
+            const qty = counts[fruit.id];
+            if (qty <= 0) return;
+
+            const item = document.createElement('div');
+            item.className = 'count-item';
+
+            const iconWrap = document.createElement('div');
+            iconWrap.className = 'count-icon';
+
+            const { img, span } = createFruitIconElements(fruit, 'count-emoji-fallback');
+            iconWrap.appendChild(img);
+            iconWrap.appendChild(span);
+
+            const num = document.createElement('span');
+            num.className = 'count-num';
+            num.textContent = qty;
+
+            item.appendChild(num);
+            item.appendChild(iconWrap);
+            countList.appendChild(item);
+        });
+        layoutCountGrid();
+    }
+
+    window.addEventListener('resize', () => {
+        if (countModal.classList.contains('open')) layoutCountGrid();
+    });
+
+    document.getElementById('btn-count').addEventListener('click', () => {
+        countModal.classList.add('open');
+        renderCountGrid();
+    });
+
+    document.getElementById('modal-close').addEventListener('click', () => {
+        countModal.classList.remove('open');
+    });
+
+    document.getElementById('modal-reset').addEventListener('click', () => {
+        resetGame();
+    });
+
+    countModal.addEventListener('click', (e) => {
+        if (e.target === countModal) {
+            countModal.classList.remove('open');
+        }
+    });
+
+    // Physics Step
+    function updatePhysics(dt) {
+        // Smooth liquid level rise
+        currentLiquidLevel += (liquidLevel - currentLiquidLevel) * Math.min(1, dt * 8);
+
+        let scale = 1;
+        if (isBlending) {
+            blendTimer += dt;
+            bladeAngle += dt * 42;
+            const progress = blendTimer / BLEND_DURATION;
+            if (progress > 0.8) scale = Math.max(0.2, 1 - (progress - 0.8) / 0.2);
+            if (blendTimer >= BLEND_DURATION) {
+                finishBlend();
+                return;
+            }
+        } else if (blendedCount > 0) {
+            bladeAngle += dt * 1.5;
+        }
+
+        const blending = isBlending;
+        const gravity = blending ? 750 : 1150;
+        const wallRest = blending ? 0.96 : 0.35;
+        const pairRest = blending ? 0.92 : 0.25;
+        const maxSpeed = 1500;
+        const subSteps = blending ? 6 : 4;
+        const subDt = dt / subSteps;
+        const floorY = geom.jarBottom - 18; // Blade housing floor
+
+        for (let step = 0; step < subSteps; step++) {
+            for (let i = 0; i < solidFruits.length; i++) {
+                const p = solidFruits[i];
+                p.r = geom.fruitRadius * scale;
+
+                let effGravity = gravity;
+                let damping = blending ? 1 : 0.996;
+                if (!blending) {
+                    const liquidSurfaceY = geom.jarBottom - currentLiquidLevel * (geom.jarHeight - 12);
+                    const inLiquid = currentLiquidLevel > 0.02 && p.y + p.r > liquidSurfaceY && p.y >= geom.jarTop;
+                    if (inLiquid) {
+                        effGravity = gravity * 0.35;
+                        damping = 0.92;
+                    }
+                }
+
+                p.vy += effGravity * subDt;
+                p.vx *= damping;
+                p.vy *= damping;
+
+                const sp = Math.hypot(p.vx, p.vy);
+                if (sp > maxSpeed) {
+                    p.vx *= maxSpeed / sp;
+                    p.vy *= maxSpeed / sp;
+                }
+
+                p.x += p.vx * subDt;
+                p.y += p.vy * subDt;
+                p.angle += p.vAngle * subDt;
+
+                if (!blending && p.y >= geom.jarTop + p.r * 0.4) {
+                    p.enteredJar = true;
+                }
+
+                if (p.enteredJar) {
+                    // Ceiling (blending only: keeps fruits inside while the jar is running)
+                    if (blending && p.y - p.r < geom.jarTop) {
+                        p.y = geom.jarTop + p.r;
+                        p.vy = Math.abs(p.vy) * wallRest;
+                    }
+
+                    const bounds = getJarInnerBounds(p.y);
+                    if (p.x - p.r < bounds.left) {
+                        p.x = bounds.left + p.r;
+                        p.vx = Math.abs(p.vx) * wallRest;
+                        if (blending) {
+                            p.vx = Math.max(p.vx, 250 + Math.random() * 300);
+                            p.vAngle = (Math.random() - 0.5) * 36;
+                        } else {
+                            p.vAngle = p.vy * 0.015;
+                        }
+                    } else if (p.x + p.r > bounds.right) {
+                        p.x = bounds.right - p.r;
+                        p.vx = -Math.abs(p.vx) * wallRest;
+                        if (blending) {
+                            p.vx = Math.min(p.vx, -(250 + Math.random() * 300));
+                            p.vAngle = (Math.random() - 0.5) * 36;
+                        } else {
+                            p.vAngle = -p.vy * 0.015;
+                        }
+                    }
+
+                    // Floor collision
+                    if (p.y + p.r > floorY) {
+                        p.y = floorY - p.r;
+                        if (blending) {
+                            // Blade kicks fruit up and out in a random direction
+                            p.vy = -(650 + Math.random() * 750);
+                            p.vx += (Math.random() - 0.5) * 1000;
+                            p.vAngle = (Math.random() - 0.5) * 40;
+                        } else {
+                            if (Math.abs(p.vy) > 40) {
+                                p.vy = -p.vy * 0.28;
+                            } else {
+                                p.vy = 0;
+                            }
+                            p.vx *= 0.85;
+                            p.vAngle *= 0.82;
+                        }
+                    }
+                }
+            }
+
+            // Circle-to-circle collisions
+            for (let i = 0; i < solidFruits.length; i++) {
+                for (let j = i + 1; j < solidFruits.length; j++) {
+                    const a = solidFruits[i];
+                    const b = solidFruits[j];
+                    const dx = b.x - a.x;
+                    const dy = b.y - a.y;
+                    const distSq = dx * dx + dy * dy;
+                    const minDist = a.r + b.r;
+
+                    if (distSq < minDist * minDist && distSq > 0.0001) {
+                        const dist = Math.sqrt(distSq);
+                        const overlap = (minDist - dist) * 0.5;
+                        const nx = dx / dist;
+                        const ny = dy / dist;
+
+                        a.x -= nx * overlap;
+                        a.y -= ny * overlap;
+                        b.x += nx * overlap;
+                        b.y += ny * overlap;
+
+                        const rvx = b.vx - a.vx;
+                        const rvy = b.vy - a.vy;
+                        const velAlongNormal = rvx * nx + rvy * ny;
+
+                        if (velAlongNormal < 0) {
+                            const impulse = -(1 + pairRest) * velAlongNormal * 0.5;
+                            a.vx -= impulse * nx;
+                            a.vy -= impulse * ny;
+                            b.vx += impulse * nx;
+                            b.vy += impulse * ny;
+
+                            if (blending) {
+                                a.vAngle += (Math.random() - 0.5) * 12;
+                                b.vAngle += (Math.random() - 0.5) * 12;
+                            } else {
+                                a.vAngle *= 0.9;
+                                b.vAngle *= 0.9;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Draw Flat Sharp-Cornered Blender & Fruits
+    function drawScene() {
+        ctx.clearRect(0, 0, W, H);
+
+        ctx.save();
+        // Vibration shake during blending
+        if (isBlending) {
+            const shakeX = (Math.random() - 0.5) * 14;
+            const shakeY = (Math.random() - 0.5) * 10;
+            ctx.translate(shakeX, shakeY);
+        }
+
+        const {
+            cx, baseBottom, baseTop, baseBotW, baseTopW,
+            jarBottom, jarTop, jarHeight, jarBotW, jarTopW, dialY, dialR, wallThickness
+        } = geom;
+
+        // 1. Jar Back Interior (Flat crisp tint)
+        ctx.beginPath();
+        ctx.moveTo(cx - jarTopW / 2, jarTop);
+        ctx.lineTo(cx + jarTopW / 2, jarTop);
+        ctx.lineTo(cx + jarBotW / 2, jarBottom);
+        ctx.lineTo(cx - jarBotW / 2, jarBottom);
+        ctx.closePath();
+        ctx.fillStyle = '#CFD8DC';
+        ctx.fill();
+
+        // 2. Blender Handle (Sharp geometric right-angle bracket)
+        const handleTop = jarTop + jarHeight * 0.16;
+        const handleBot = jarBottom - jarHeight * 0.18;
+        const handleOut = cx + jarTopW / 2 + 34;
+        ctx.beginPath();
+        ctx.moveTo(cx + jarTopW * 0.48, handleTop);
+        ctx.lineTo(handleOut, handleTop);
+        ctx.lineTo(handleOut, handleBot);
+        ctx.lineTo(cx + jarBotW * 0.48, handleBot);
+        ctx.lineWidth = 14;
+        ctx.strokeStyle = '#37474F';
+        ctx.lineJoin = 'miter';
+        ctx.stroke();
+
+        // 3. Homogenized Liquid Layer inside Jar (clipped to jar interior)
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(cx - jarTopW / 2 + wallThickness, jarTop);
+        ctx.lineTo(cx + jarTopW / 2 - wallThickness, jarTop);
+        ctx.lineTo(cx + jarBotW / 2 - wallThickness, jarBottom - 4);
+        ctx.lineTo(cx - jarBotW / 2 + wallThickness, jarBottom - 4);
+        ctx.closePath();
+        ctx.clip();
+
+        if (liquidRGB && currentLiquidLevel > 0.005) {
+            const liqH = currentLiquidLevel * (jarHeight - 12);
+            const liqY = jarBottom - liqH;
+            ctx.fillStyle = `rgb(${liquidRGB[0]}, ${liquidRGB[1]}, ${liquidRGB[2]})`;
+            ctx.fillRect(cx - jarTopW, liqY, jarTopW * 2, liqH + 10);
+
+            // Flat lighter top band on liquid surface for crisp vector definition
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+            ctx.fillRect(cx - jarTopW, liqY, jarTopW * 2, 7);
+        }
+
+        // Dynamic colorful vortex bands during blending
+        if (isBlending) {
+            const activeColors = FRUITS.filter(f => counts[f.id] > 0).map(f => f.rgb);
+            if (activeColors.length > 0) {
+                const vortexY = jarBottom - jarHeight * 0.42;
+                for (let k = 0; k < 6; k++) {
+                    const col = activeColors[k % activeColors.length];
+                    const bandY = vortexY + Math.sin(blendTimer * 22 + k * 1.1) * (jarHeight * 0.25);
+                    ctx.fillStyle = `rgb(${col[0]}, ${col[1]}, ${col[2]})`;
+                    ctx.fillRect(cx - jarTopW * 0.45, bandY - 8, jarTopW * 0.9, 16);
+                }
+            }
+        }
+        ctx.restore();
+
+        // 4. Spinning Steel Blades at Bottom of Pitcher
+        const bladeY = jarBottom - 16;
+        const bladeSpan = (jarBotW * 0.34) * Math.abs(Math.cos(bladeAngle));
+        ctx.fillStyle = '#455A64';
+        ctx.fillRect(cx - 14, jarBottom - 12, 28, 12); // Hub
+        ctx.fillStyle = '#263238';
+        ctx.fillRect(cx - bladeSpan, bladeY - 4, bladeSpan * 2, 6); // Left/Right blades
+
+        // 5. Render All Tumbled / Settled Fruits
+        for (let i = 0; i < solidFruits.length; i++) {
+            const p = solidFruits[i];
+            const asset = fruitAssets[p.fruit.id];
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.angle);
+            const size = p.r * 2.15;
+            if (asset && asset.loaded && !asset.failed && asset.img.naturalWidth > 0) {
+                const iw = asset.img.naturalWidth;
+                const ih = asset.img.naturalHeight;
+                const k = size / Math.max(iw, ih);
+                const dw = iw * k;
+                const dh = ih * k;
+                ctx.drawImage(asset.img, -dw / 2, -dh / 2, dw, dh);
+            } else {
+                // Crisp Unicode emoji fallback when local ./<fruit>.png is not present
+                ctx.font = `${Math.round(p.r * 1.9)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(p.fruit.emoji, 0, 2);
+            }
+            ctx.restore();
+        }
+
+        // 6. Pitcher Glass Walls & Measurement Tick Marks (Foreground crisp vector lines)
+        ctx.beginPath();
+        ctx.moveTo(cx - jarTopW / 2, jarTop);
+        ctx.lineTo(cx - jarBotW / 2, jarBottom);
+        ctx.lineTo(cx + jarBotW / 2, jarBottom);
+        ctx.lineTo(cx + jarTopW / 2, jarTop);
+        ctx.lineWidth = wallThickness;
+        ctx.strokeStyle = '#263238';
+        ctx.lineJoin = 'miter';
+        ctx.stroke();
+
+        // Pour spout lip on top left
+        ctx.beginPath();
+        ctx.moveTo(cx - jarTopW / 2 - 14, jarTop);
+        ctx.lineTo(cx - jarTopW / 2 + 4, jarTop);
+        ctx.lineWidth = wallThickness;
+        ctx.strokeStyle = '#263238';
+        ctx.stroke();
+
+        // Sharp measurement ticks along left glass wall
+        ctx.fillStyle = '#263238';
+        for (let m = 1; m <= 4; m++) {
+            const frac = m * 0.2;
+            const ty = jarBottom - jarHeight * frac;
+            const bounds = getJarInnerBounds(ty);
+            const tickW = (m % 2 === 0) ? 20 : 12;
+            ctx.fillRect(bounds.left, ty - 2, tickW, 4);
+        }
+
+        // 7. Motor Base (Sharp trapezoid, solid flat colors, interactive circular switch)
+        ctx.beginPath();
+        ctx.moveTo(cx - baseTopW / 2, baseTop);
+        ctx.lineTo(cx + baseTopW / 2, baseTop);
+        ctx.lineTo(cx + baseBotW / 2, baseBottom);
+        ctx.lineTo(cx - baseBotW / 2, baseBottom);
+        ctx.closePath();
+        ctx.fillStyle = '#546E7A';
+        ctx.fill();
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = '#263238';
+        ctx.stroke();
+
+        // Base Top Collar
+        ctx.fillStyle = '#263238';
+        ctx.fillRect(cx - baseTopW * 0.46, baseTop - 6, baseTopW * 0.92, 6);
+
+        // Flat Rubber Feet
+        ctx.fillStyle = '#263238';
+        ctx.fillRect(cx - baseBotW * 0.42, baseBottom, 28, 8);
+        ctx.fillRect(cx + baseBotW * 0.42 - 28, baseBottom, 28, 8);
+
+        // Interactive Mechanical Rotary Switch on Motor Base (Clean slate circle + vertical bar, zero flashing)
+        const hasAnyFruit = (solidFruits.length + blendedCount) > 0;
+
+        ctx.beginPath();
+        ctx.arc(cx, dialY, dialR, 0, Math.PI * 2);
+        if (switchHovered && hasAnyFruit && !isBlending) {
+            ctx.fillStyle = '#CFD8DC';
+        } else {
+            ctx.fillStyle = '#B0BEC5';
+        }
+        ctx.fill();
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#263238';
+        ctx.stroke();
+
+        // Clean vertical rectangular switch bar inside the rotary dial (turns cleanly to ON position while blending)
+        ctx.save();
+        ctx.translate(cx, dialY);
+        ctx.rotate(isBlending ? Math.PI / 4 : 0);
+        const barW = Math.max(6, Math.round(dialR * 0.24));
+        const barH = Math.round(dialR * 1.18);
+        ctx.fillStyle = '#263238';
+        ctx.fillRect(-barW / 2, -barH / 2, barW, barH);
+        ctx.restore();
+
+        ctx.restore();
+    }
+
+    // Main Animation Loop
+    let lastTime = performance.now();
+    function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        updatePhysics(dt);
+        drawScene();
+
+        requestAnimationFrame(loop);
+    }
+
+    function init() {
+        resizeCanvas();
+        lastTime = performance.now();
+        requestAnimationFrame(loop);
+    }
+
+    if (document.readyState === 'complete' || document.readyState === 'interactive') {
+        init();
+    } else {
+        window.addEventListener('DOMContentLoaded', init);
+    }
+    window.addEventListener('load', resizeCanvas);
+})();
+</script>
+</body>
+</html>
