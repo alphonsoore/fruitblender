@@ -307,21 +307,22 @@
 (() => {
     // 12 Fruits Configuration: local ./<fruit>.png paths, exact RGB values, and clean Unicode emoji fallbacks
     const FRUITS = [
-        { id: 'apple',      file: './apple.png',      emoji: '🍎', rgb: [229, 57, 53] },
-        { id: 'pineapple',  file: './pineapple.png',  emoji: '🍍', rgb: [253, 216, 53] },
+        { id: 'apple',      file: './apple.png',      emoji: '🍎', size: 0.9, rgb: [229, 57, 53] },
+        { id: 'pineapple',  file: './pineapple.png',  emoji: '🍍', size: 1.25, rgb: [253, 216, 53] },
         { id: 'persimmon',  file: './persimmon.png',  emoji: '🟠', rgb: [251, 140, 0] },
-        { id: 'orange',     file: './orange.png',     emoji: '🍊', rgb: [255, 152, 0] },
+        { id: 'orange',     file: './orange.png',     emoji: '🍊', size: 0.9, rgb: [255, 152, 0] },
         { id: 'peach',      file: './peach.png',      emoji: '🍑', rgb: [255, 171, 145] },
-        { id: 'grape',      file: './grape.png',      emoji: '🍇', rgb: [142, 36, 170] },
-        { id: 'watermelon', file: './watermelon.png', emoji: '🍉', rgb: [239, 83, 80] },
-        { id: 'banana',     file: './banana.png',     emoji: '🍌', rgb: [255, 238, 88] },
-        { id: 'melon',      file: './melon.png',      emoji: '🍈', rgb: [165, 214, 167] },
+        { id: 'grape',      file: './grape.png',      emoji: '🍇', size: 0.66, rgb: [142, 36, 170] },
+        { id: 'watermelon', file: './watermelon.png', emoji: '🍉', size: 1.75, rgb: [239, 83, 80] },
+        { id: 'banana',     file: './banana.png',     emoji: '🍌', size: 1.25, rgb: [255, 238, 88] },
+        { id: 'melon',      file: './melon.png',      emoji: '🍈', size: 1.25, rgb: [165, 214, 167] },
         { id: 'lemon',      file: './lemon.png',      emoji: '🍋', rgb: [255, 241, 118] },
-        { id: 'strawberry', file: './strawberry.png', emoji: '🍓', rgb: [211, 47, 47] },
+        { id: 'strawberry', file: './strawberry.png', emoji: '🍓', size: 0.66, rgb: [211, 47, 47] },
         { id: 'cherry',     file: './cherry.png',     emoji: '🍒', rgb: [183, 28, 28] }
     ];
 
     // Preload local ./<fruit>.png images; track load status for clean Unicode emoji fallback
+    FRUITS.forEach(f => { if (f.size === undefined) f.size = 1; });
     const fruitAssets = {};
     FRUITS.forEach(f => {
         const img = new Image();
@@ -542,7 +543,7 @@
             vy: 140 + Math.random() * 60,
             angle: Math.random() * Math.PI * 2,
             vAngle: (Math.random() - 0.5) * 8,
-            r: geom.fruitRadius,
+            r: geom.fruitRadius * fruit.size,
             enteredJar: false
         });
     }
@@ -557,7 +558,7 @@
         blendTimer = 0;
         solidFruits.forEach(p => {
             p.enteredJar = true;
-            p.r = geom.fruitRadius;
+            p.r = geom.fruitRadius * p.fruit.size;
             p.y = Math.max(p.y, geom.jarTop + p.r + 2);
             const bd = getJarInnerBounds(p.y);
             p.x = Math.min(bd.right - p.r, Math.max(bd.left + p.r, p.x));
@@ -751,7 +752,7 @@
         for (let step = 0; step < subSteps; step++) {
             for (let i = 0; i < solidFruits.length; i++) {
                 const p = solidFruits[i];
-                p.r = geom.fruitRadius * scale;
+                p.r = geom.fruitRadius * p.fruit.size * scale;
 
                 let effGravity = gravity;
                 let damping = blending ? 1 : 0.996;
