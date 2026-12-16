@@ -446,8 +446,36 @@
     const LIQUID_PER_VOLUME = 0.02; // normalized jar height per unit of fruit volume (size^2)
     const fruitButtons = {};
 
+    const PACKING_DENSITY = 0.65;  // fraction of jar area that circles can realistically fill
+    const FILL_LINE_FRAC = 0.08;   // fill limit, as a fraction of jar height below the rim
+
+    function fruitArea(fruit) {
+        const r = geom.fruitRadius * fruit.size;
+        return Math.PI * r * r;
+    }
+
+    // Would the jar overflow if `extraFruit` were added? Integrates the tapered
+    // jar cross-section upward from the floor until it holds the (packed) fruit area.
+    function wouldOverfill(extraFruit) {
+        let needed = fruitArea(extraFruit);
+        solidFruits.forEach(p => { needed += fruitArea(p.fruit); });
+        needed /= PACKING_DENSITY;
+
+        const floorY = geom.jarBottom - 18;
+        const fillLineY = geom.jarTop + geom.jarHeight * FILL_LINE_FRAC;
+        const dy = 2;
+        let available = 0;
+        for (let y = floorY; y > fillLineY; y -= dy) {
+            const b = getJarInnerBounds(y);
+            available += (b.right - b.left) * dy;
+            if (available >= needed) return false;
+        }
+        return true;
+    }
+
     function canAddFruit(fruit) {
         if (isBlending || blendedCount > 0) return false;
+        if (wouldOverfill(fruit)) return false;
         if (counts[fruit.id] >= MAX_PER_FRUIT) return false;
         if (counts[fruit.id] === 0) {
             const types = FRUITS.filter(f => counts[f.id] > 0).length;
@@ -565,7 +593,6 @@
     function spawnFruit(fruit) {
         if (!canAddFruit(fruit)) return;
         counts[fruit.id]++;
-        updateFruitButtons();
         playDropSound();
 
         const spread = (geom.jarTopW - geom.wallThickness * 2 - geom.fruitRadius * 2.4) * 0.5;
@@ -583,6 +610,7 @@
             r: geom.fruitRadius * fruit.size,
             enteredJar: false
         });
+        updateFruitButtons();
     }
 
     // Trigger Blending
